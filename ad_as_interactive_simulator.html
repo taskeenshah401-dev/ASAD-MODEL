@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AD–AS Interactive Simulator</title>
+<style>
+:root{--navy:#14213d;--blue:#2563eb;--orange:#ea580c;--green:#15803d;--purple:#7c3aed;--bg:#f4f7fb;--ink:#172033;--muted:#64748b;--card:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+header{background:linear-gradient(120deg,#14213d,#1d4ed8);color:#fff;padding:28px 20px}
+.wrap{max-width:1150px;margin:auto;padding:0 18px}h1{margin:0 0 7px;font-size:clamp(25px,4vw,38px)}header p{margin:0;color:#dbeafe;max-width:760px}
+main{padding:22px 0 45px}.intro{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid #e3eaf4;border-radius:15px;padding:17px;box-shadow:0 4px 14px #14213d0a}
+.kpi small{color:var(--muted);display:block}.kpi strong{font-size:24px}.layout{display:grid;grid-template-columns:330px 1fr;gap:18px;align-items:start}
+h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:15px 0 7px}
+.control{margin:13px 0}.control label{display:flex;justify-content:space-between;gap:10px;font-weight:600}.control output{color:var(--blue);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--blue);margin:8px 0}
+.hint{font-size:12px;color:var(--muted);margin-top:-3px}
+button,select{font:inherit;border-radius:9px;border:1px solid #cbd5e1;padding:9px 12px;background:#fff;color:var(--ink)}
+button{cursor:pointer;font-weight:650}button.primary{background:var(--blue);color:white;border-color:var(--blue)}button:hover{filter:brightness(.97)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+select{width:100%;margin-top:6px}
+.graph-card{padding:14px}.graph-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.legend{display:flex;gap:13px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.dot{display:inline-block;width:17px;height:3px;vertical-align:middle;margin-right:5px}
+svg{width:100%;height:auto;display:block;background:#fff;border-radius:10px}
+.explain{margin-top:15px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:14px}
+.explain strong{display:block;margin-bottom:4px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.note{font-size:13px;color:var(--muted)}.tag{display:inline-block;background:#e0e7ff;color:#3730a3;padding:3px 8px;border-radius:99px;font-size:11px;font-weight:700}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.intro{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+@media(max-width:500px){.intro{grid-template-columns:1fr}.wrap{padding:0 12px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <span class="tag">MACROECONOMICS SIMULATION</span>
+  <h1>Aggregate Demand–Aggregate Supply (AD–AS)</h1>
+  <p>Explore how changes in spending, production costs and productive capacity affect real GDP and the price level. Adjust the controls and watch the curves and equilibrium update.</p>
+</div></header>
+<main class="wrap">
+  <section class="intro">
+    <div class="card kpi"><small>Equilibrium real GDP (index)</small><strong id="gdpVal">100</strong><div class="note">Horizontal-axis measure</div></div>
+    <div class="card kpi"><small>Equilibrium price level (index)</small><strong id="priceVal">100</strong><div class="note">Vertical-axis measure</div></div>
+    <div class="card kpi"><small>Output gap</small><strong id="gapVal">0%</strong><div class="note" id="gapText">At potential output</div></div>
+  </section>
+
+  <section class="layout">
+    <aside class="card">
+      <h2>Simulation controls</h2>
+      <p class="note">Move a slider or select a shock. The model uses a simplified illustrative AD–AS framework.</p>
+      <div class="control"><label for="demand">Aggregate demand shift <output id="demandOut">0</output></label><input id="demand" type="range" min="-30" max="30" value="0" step="1"><div class="hint">Positive = AD shifts right; negative = AD shifts left.</div></div>
+      <div class="control"><label for="supply">Short-run supply shift <output id="supplyOut">0</output></label><input id="supply" type="range" min="-30" max="30" value="0" step="1"><div class="hint">Positive = SRAS shifts right; negative = SRAS shifts left.</div></div>
+      <div class="control"><label for="capacity">Potential output (LRAS) <output id="capacityOut">100</output></label><input id="capacity" type="range" min="80" max="120" value="100" step="1"><div class="hint">Represents long-run productive capacity.</div></div>
+      <h3>Try a common economic shock</h3>
+      <select id="preset">
+        <option value="">Choose a scenario…</option>
+        <option value="boom">Consumer confidence / spending boom</option>
+        <option value="tax">Increase in taxes</option>
+        <option value="oil">Oil-price increase (cost shock)</option>
+        <option value="tech">Improved technology / productivity</option>
+        <option value="stag">Demand falls + production costs rise</option>
+      </select>
+      <div class="actions"><button class="primary" id="apply">Apply scenario</button><button id="reset">Reset</button></div>
+      <p class="note">Tip: Try one shock at a time first, then combine shocks to compare outcomes.</p>
+    </aside>
+
+    <section class="card graph-card">
+      <div class="graph-head">
+        <div><h2 style="margin-bottom:2px">AD–AS graph</h2><div class="note">Illustrative index values; not actual national statistics.</div></div>
+        <div class="legend">
+          <span><i class="dot" style="background:#2563eb"></i>AD</span>
+          <span><i class="dot" style="background:#ea580c"></i>SRAS</span>
+          <span><i class="dot" style="background:#15803d"></i>LRAS</span>
+          <span><i class="dot" style="background:#7c3aed"></i>Equilibrium</span>
+        </div>
+      </div>
+      <svg id="chart" viewBox="0 0 720 490" role="img" aria-label="Aggregate demand and aggregate supply graph">
+        <defs><clipPath id="plotClip"><rect x="78" y="28" width="590" height="390"/></clipPath></defs>
+        <g id="grid"></g><g id="curves" clip-path="url(#plotClip)"></g><g id="labels"></g>
+      </svg>
+      <div class="explain" aria-live="polite"><strong id="exTitle">Initial equilibrium</strong><span id="explanation">AD and SRAS intersect at the economy's initial short-run equilibrium. Real GDP equals potential output in this starting example.</span></div>
+      <div class="two">
+        <div class="card" style="box-shadow:none;background:#f8fafc"><h3 style="margin-top:0">Short-run outcome</h3><div id="shortRun" class="note">GDP = 100; Price level = 100.</div></div>
+        <div class="card" style="box-shadow:none;background:#f8fafc"><h3 style="margin-top:0">Long-run reference</h3><div id="longRun" class="note">Potential GDP = 100. LRAS marks the economy's productive capacity.</div></div>
+      </div>
+    </section>
+  </section>
+
+  <section class="card" style="margin-top:18px">
+    <h2>How to interpret the model</h2>
+    <div class="two">
+      <div><h3>Aggregate Demand (AD)</h3><p class="note">AD slopes downward. A change in consumption, investment, government spending or net exports can shift the entire AD curve. An increase in AD generally raises both real GDP and the price level in the short run.</p></div>
+      <div><h3>Short-Run Aggregate Supply (SRAS)</h3><p class="note">SRAS slopes upward. Changes in input costs, wages or productivity can shift SRAS. A negative supply shock, such as higher oil prices, shifts SRAS left, raising the price level and reducing real GDP.</p></div>
+      <div><h3>Long-Run Aggregate Supply (LRAS)</h3><p class="note">LRAS is vertical at potential GDP. It represents output when resources are employed at sustainable normal levels. Technology, labour, capital and institutions can change potential output.</p></div>
+      <div><h3>Output gap</h3><p class="note">A positive output gap means actual output is above potential output; a negative gap means actual output is below potential output. The gap is measured here relative to the selected potential-output index.</p></div>
+    </div>
+  </section>
+</main>
+<footer>Student learning simulator • AD–AS model • Simplified classroom illustration</footer>
+<script>
+const $ = id => document.getElementById(id);
+const controls = ["demand","supply","capacity"];
+const state = {demand:0,supply:0,capacity:100};
+controls.forEach(id => $(id).addEventListener("input", () => {state[id]=Number($(id).value); update();}));
+$("apply").addEventListener("click",()=>{
+  const scenarios={
+    boom:[18,0,100], tax:[-15,0,100], oil:[0,-20,100],
+    tech:[0,12,112], stag:[-16,-16,100]
+  };
+  const v=scenarios[$("preset").value]; if(!v)return;
+  [state.demand,state.supply,state.capacity]=v;
+  sync(); update();
+});
+$("reset").addEventListener("click",()=>{state.demand=0;state.supply=0;state.capacity=100;$("preset").value="";sync();update();});
+function sync(){controls.forEach(id=>$(id).value=state[id]);}
+function equilibrium(){
+  // Linear classroom curves: P_AD = 200 + 0.65D - 0.5Q; P_SRAS = 0.65Q - 30 - 0.65S
+  // Their intersection is solved algebraically and kept in the visible chart range.
+  const q=(230+0.65*state.demand+0.65*state.supply)/1.15;
+  const p=200+0.65*state.demand-0.5*q;
+  return {q,p};
+}
+const NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,parent){const n=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));parent.appendChild(n);return n;}
+function draw(){
+  const grid=$("grid"), curves=$("curves"), labels=$("labels");
+  [grid,curves,labels].forEach(g=>g.innerHTML="");
+  const L=78,T=28,W=590,H=390, xmin=60,xmax=140,ymin=60,ymax=140;
+  const X=q=>L+(q-xmin)/(xmax-xmin)*W, Y=p=>T+H-(p-ymin)/(ymax-ymin)*H;
+  for(let v=60;v<=140;v+=10){
+    el("line",{x1:X(v),y1:T,x2:X(v),y2:T+H,stroke:"#e2e8f0","stroke-width":1},grid);
+    el("line",{x1:L,y1:Y(v),x2:L+W,y2:Y(v),stroke:"#e2e8f0","stroke-width":1},grid);
+    let tx=el("text",{x:X(v),y:T+H+22,"text-anchor":"middle",fill:"#64748b","font-size":12},grid);tx.textContent=v;
+    let ty=el("text",{x:L-12,y:Y(v)+4,"text-anchor":"end",fill:"#64748b","font-size":12},grid);ty.textContent=v;
+  }
+  el("line",{x1:L,y1:T+H,x2:L+W,y2:T+H,stroke:"#334155","stroke-width":2},grid);
+  el("line",{x1:L,y1:T,x2:L,y2:T+H,stroke:"#334155","stroke-width":2},grid);
+  let yl=el("text",{x:18,y:220,transform:"rotate(-90 18 220)","text-anchor":"middle",fill:"#334155","font-size":14,"font-weight":700},labels);yl.textContent="Price level";
+  let xl=el("text",{x:373,y:477,"text-anchor":"middle",fill:"#334155","font-size":14,"font-weight":700},labels);xl.textContent="Real GDP";
+  const qeq=equilibrium();
+  const adP=q=>200+0.65*state.demand-0.5*q;
+  const asP=q=>0.65*q-30-0.65*state.supply;
+  const path=(fn)=>{let d="";for(let q=xmin;q<=xmax;q+=1)d+=(q===xmin?"M":"L")+X(q)+","+Y(fn(q))+" ";return d;};
+  el("path",{d:path(adP),fill:"none",stroke:"#2563eb","stroke-width":4,"stroke-linecap":"round"},curves);
+  el("path",{d:path(asP),fill:"none",stroke:"#ea580c","stroke-width":4,"stroke-linecap":"round"},curves);
+  const xlr=X(state.capacity);
+  el("line",{x1:xlr,y1:T,x2:xlr,y2:T+H,stroke:"#15803d","stroke-width":3,"stroke-dasharray":"8 6"},curves);
+  let adl=el("text",{x:X(126),y:Y(adP(126))-10,fill:"#2563eb","font-size":15,"font-weight":700},labels);adl.textContent="AD";
+  let asl=el("text",{x:X(126),y:Y(asP(126))+20,fill:"#ea580c","font-size":15,"font-weight":700},labels);asl.textContent="SRAS";
+  let lrl=el("text",{x:Math.min(xlr+7,640),y:48,fill:"#15803d","font-size":14,"font-weight":700},labels);lrl.textContent="LRAS";
+  const q=Math.max(xmin,Math.min(xmax,qeq.q)),p=Math.max(ymin,Math.min(ymax,qeq.p));
+  el("line",{x1:X(q),y1:Y(p),x2:X(q),y2:T+H,stroke:"#7c3aed","stroke-dasharray":"4 4","stroke-width":1.8},curves);
+  el("line",{x1:L,y1:Y(p),x2:X(q),y2:Y(p),stroke:"#7c3aed","stroke-dasharray":"4 4","stroke-width":1.8},curves);
+  el("circle",{cx:X(q),cy:Y(p),r:7,fill:"#7c3aed",stroke:"#fff","stroke-width":2},curves);
+  let eq=el("text",{x:Math.min(X(q)+10,610),y:Math.max(Y(p)-12,18),fill:"#6d28d9","font-size":13,"font-weight":700},labels);eq.textContent="E";
+}
+function update(){
+  $("demandOut").textContent=(state.demand>0?"+":"")+state.demand;
+  $("supplyOut").textContent=(state.supply>0?"+":"")+state.supply;
+  $("capacityOut").textContent=state.capacity;
+  const e=equilibrium(), gap=(e.q-state.capacity)/state.capacity*100;
+  $("gdpVal").textContent=e.q.toFixed(1);
+  $("priceVal").textContent=e.p.toFixed(1);
+  $("gapVal").textContent=(gap>0?"+":"")+gap.toFixed(1)+"%";
+  $("gapText").textContent=Math.abs(gap)<0.2?"At potential output":gap>0?"Inflationary gap":"Recessionary gap";
+  $("shortRun").textContent=`Short-run equilibrium: real GDP ${e.q.toFixed(1)} and price level ${e.p.toFixed(1)} (index values).`;
+  $("longRun").textContent=`Potential GDP = ${state.capacity}. Actual output is ${gap>0.2?"above":gap< -0.2?"below":"approximately equal to"} potential output.`;
+  let title="Initial equilibrium",desc="AD and SRAS intersect at the economy's initial short-run equilibrium. Real GDP equals potential output in this starting example.";
+  if(state.demand>0&&state.supply===0){title="Aggregate demand has increased";desc="AD shifts right. In this simplified short-run model, equilibrium real GDP and the price level both rise. If output moves above potential GDP, an inflationary gap appears."}
+  else if(state.demand<0&&state.supply===0){title="Aggregate demand has decreased";desc="AD shifts left. Equilibrium real GDP and the price level fall in this simplified model. Output may fall below potential GDP, creating a recessionary gap."}
+  else if(state.supply<0&&state.demand===0){title="Negative supply shock";desc="SRAS shifts left, as when oil or other input costs rise. The price level rises while real GDP falls: this combination is commonly called stagflation."}
+  else if(state.supply>0&&state.demand===0){title="Short-run aggregate supply has increased";desc="SRAS shifts right. Lower production costs or improved productivity can increase real GDP while reducing the price level in the short run."}
+  else if(state.demand===0&&state.supply===0&&state.capacity!==100){title="Potential output has changed";desc="LRAS moves to the new potential GDP. Changes in labour, capital, technology or institutions can raise or lower the economy's long-run productive capacity."}
+  else if(state.demand!==0||state.supply!==0){title="Combined economic shocks";desc="More than one curve has shifted. Compare the new equilibrium with potential GDP. The net effect depends on the size and direction of each shock."}
+  if(state.capacity!==100 && (state.demand!==0||state.supply!==0))desc+=" LRAS also marks the selected potential-output level.";
+  $("exTitle").textContent=title;$("explanation").textContent=desc;draw();
+}
+update();
+</script>
+</body>
+</html>
